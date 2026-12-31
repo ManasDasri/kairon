@@ -476,6 +476,94 @@ Series & EWMA & GARCH & HAR & GBM & Analogue & Analogue+HAR & HAR (rolling 1y) \
         )
 
 
+FAIR = ["GARCH", "GJR", "GBM", "GBM (log ratio)", "GBM (gamma, small)", "GBM (gamma, tuned)"]
+FAIR += ["Analogue", "Analogue+HAR", "Kernel+HAR"]
+
+
+def fair_checks():
+    """Post-registration checks (python -m analogue_risk.robustness)."""
+    base = ROOT / "results" / "robustness"
+    if not base.exists():
+        return
+    sets = ("development", "confirmatory")
+
+    lines = []
+    for f, title in (("fair_volatility", "Squared returns"), ("range_volatility", "Range-based, daily")):
+        t = pd.read_csv(base / f"{f}.csv")
+        for u in sets:
+            g = t[t.set == u]
+            q = g.pivot(index="series", columns="model", values="QLIKE / HAR")[FAIR]
+            m = g.pivot(index="series", columns="model", values="MCS p (QLIKE)")[FAIR]
+            lines.append(rf"\multicolumn{{10}}{{l}}{{\textit{{{title}, {u} set ({len(q)} series)}}}}\\")
+            lines.append("Median QLIKE / HAR & " + " & ".join(fmt(q[k].median()) for k in FAIR) + r"\\")
+            lines.append("Better than HAR & " + " & ".join(str(int((q[k] < 1).sum())) for k in FAIR) + r"\\")
+            lines.append(r"In 90\% MCS & " + " & ".join(str(int((m[k] >= 0.1).sum())) for k in FAIR) + r"\\")
+            lines.append(r"\midrule")
+    lines[-1] = r"\bottomrule"
+    write(
+        "tab_fair_vol",
+        r"""\begin{tabular}{lrrrrrrrrr}
+\toprule
+& & & \multicolumn{4}{c}{Gradient boosting} & & Analogue & Kernel \\
+\cmidrule(lr){4-7}
+& GARCH & GJR & registered & log ratio & $\gamma$ small & $\gamma$ tuned & Analogue & +HAR & +HAR \\
+\midrule
+"""
+        + "\n".join(lines)
+        + "\n\\end{tabular}\n",
+    )
+
+    i = pd.read_csv(base / "inference.csv")
+    lines = []
+    for u in sets:
+        lines.append(rf"\multicolumn{{7}}{{l}}{{\textit{{{u.capitalize()} set}}}}\\")
+        for _, r in i[(i.set == u) & i.id.str.fullmatch(r"H[1-7]")].iterrows():
+            k, d = (1, 4) if r.id in ("H1", "H7") else (100, 1)
+            ci = f"[{k * r['90% CI low']:.{d}f}, {k * r['90% CI high']:.{d}f}]"
+            unit = {"H1": "IC", "H7": "FZ0"}.get(r.id, r"\% loss")
+            ps = [f"{r[c]:.2g}" for c in ("registered p", "p (asset)", "Holm p (asset)")]
+            lines.append(" & ".join([r.id, str(int(r.assets)), *ps, ci, unit]) + r"\\")
+        lines.append(r"\midrule")
+    lines[-1] = r"\bottomrule"
+    write(
+        "tab_inference",
+        r"""\begin{tabular}{lrrrrrl}
+\toprule
+& Assets & Registered $p$ & Asset-level $p$ & Holm $p$ & 90\% CI & Unit \\
+\midrule
+"""
+        + "\n".join(lines)
+        + "\n\\end{tabular}\n",
+    )
+
+    o = pd.read_csv(base / "overlay_matched.csv")
+    vt, refs = "max DD: vol target Analogue+HAR", ("buy & hold", "same exposure", "same volatility")
+    lines = []
+    for u in sets:
+        g = o[o.set == u]
+        lines.append(rf"\multicolumn{{6}}{{l}}{{\textit{{{u.capitalize()} set}}}}\\")
+        for _, r in g.iterrows():
+            cells = [fmt(r["average exposure"], 2), fmt(100 * r[vt], 1)]
+            cells += [fmt(100 * r[f"max DD: {x}"], 1) for x in refs]
+            lines.append(" & ".join([esc(r.asset), *cells]) + r"\\")
+        wins = [f"{int((g[vt] > g[f'max DD: {x}']).sum())}/{len(g)}" for x in refs]
+        lines.append(r"\addlinespace Vol target smaller & & & " + " & ".join(wins) + r"\\")
+        lines.append(r"\midrule")
+    lines[-1] = r"\bottomrule"
+    write(
+        "tab_overlay_matched",
+        r"""\begin{tabular}{lrrrrr}
+\toprule
+& Average & \multicolumn{4}{c}{Max drawdown (\%)} \\
+\cmidrule(lr){3-6}
+Asset & exposure & Vol target & B\&H & Same exposure & Same volatility \\
+\midrule
+"""
+        + "\n".join(lines)
+        + "\n\\end{tabular}\n",
+    )
+
+
 def data_table():
     import sys
 
@@ -532,6 +620,7 @@ if __name__ == "__main__":
         hypotheses,
         robustness,
         robustness_har_rv,
+        fair_checks,
         data_table,
     ):
         f()

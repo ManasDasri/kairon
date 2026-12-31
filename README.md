@@ -54,6 +54,8 @@ models, a list of 15 new assets and the analysis code were committed and tagged
 **All eight came out as in development** ([`results/confirmatory/hypotheses.md`](results/confirmatory/hypotheses.md);
 no deviations: [`DEVIATIONS.md`](results/confirmatory/DEVIATIONS.md)). For H1, H2 and H7 that
 means no significant difference; these are non-rejections, not tests of equivalence.
+**Three of the eight claims shrink under fairer comparisons** made afterwards
+([below](#do-the-claims-survive-fairer-comparisons)): read H2, H5 and H8 with that section.
 
 | Question | Development (9 assets) | Confirmatory (15 new assets) |
 |---|---|---|
@@ -107,6 +109,23 @@ Sharpe differences.
 **Execution** (direction backtests): signal at close, fill at next open, stops/targets intrabar with
 stop-first on ambiguous bars, gaps fill at the open, 5 bp per side (1 bp shown for v1 as in the
 original). **Overlay**: long-only, no leverage, 5 bp per unit turnover, 0.1 rebalance band.
+
+## Do the claims survive fairer comparisons?
+
+`python -m analogue_risk.robustness` (about 7 minutes on 10 cores) re-examines the registered claims. None of it was
+pre-registered, and it writes only to [`results/robustness/`](results/robustness), so the registered
+tables are unchanged. Confirmatory set:
+
+| Registered claim | Fairer comparison | Result |
+|---|---|---|
+| Gradient boosting is 42% worse than HAR (H5) | same relative target as the analogue, QLIKE-type loss, tuned inside each fitting window | 9% worse (4% for a small untuned model); no different from the kNN analogue (p = 0.49) |
+| Analogue+HAR ties with HAR (H2) | daily variance from price ranges instead of squared returns | **worse than HAR** in 14 of 16 series, median 5% (p = 0.0004). The tie holds for hourly crypto with 5-minute variance |
+| Volatility targeting cuts drawdowns on 15/15 (H8) | constant position with the same average exposure / same volatility | smaller drawdown on only 8/15 / 4/15: the cut comes from holding less |
+| p-values count both horizons of an asset | one value per asset | every rejection survives Holm; H3 weakens to p = 0.008 |
+
+The range-based check leaves out the three currencies, because Yahoo's highs and lows for them contain
+impossible prices (EUR/USD at 0.76 on 2012-01-27). Averaging HAR with the kernel analogue beats Analogue+HAR
+on 24 of 25 series by about 1%, but it does not reliably beat HAR.
 
 ## Robustness: dividend-adjusted prices
 
@@ -184,7 +203,7 @@ genuine events such as 2020-03-12.
 
 ## Install
 
-Not on PyPI yet and no release has been tagged, so install from source (needs a Rust toolchain):
+Not on PyPI yet, so install from source (needs a Rust toolchain):
 
 ```bash
 pip install git+https://github.com/ManasDasri/analogue-risk
@@ -205,6 +224,7 @@ uv venv --python 3.12 && uv pip install maturin numpy pandas scipy matplotlib sc
 .venv/bin/python -m analogue_risk.experiments               # development tables -> results/  (~35 min on an M4)
 .venv/bin/python -m analogue_risk.experiments --universe confirmatory --only e1 e2 e3 e4 e5 e8
 .venv/bin/python -m analogue_risk.hypotheses results/confirmatory   # pre-registered tests
+.venv/bin/python -m analogue_risk.robustness                # fairer benchmarks -> results/robustness/
 .venv/bin/python -m analogue_risk.figures                   # figures  -> results/figures/
 .venv/bin/python paper/make_tables.py            # LaTeX tables for the manuscripts
 cd paper/research && tectonic main.tex           # or any LaTeX engine; also paper/softwarex
@@ -238,7 +258,7 @@ paper/          research/ (journal manuscript), softwarex/ (software paper), ref
                 make_tables.py (every table generated from results/*.csv)
 PREREGISTRATION.md   frozen confirmatory plan (tag prereg-v1)
 tests/          test_core.py (causality, likelihoods, backtests), test_stats_var.py (statistics, VaR),
-                test_inputs.py (input validation)
+                test_inputs.py (input validation), test_robustness.py (fairer benchmarks)
 codes/          script.pine (the original TradingView strategy, v1)
 results/        development e1..e8 tables (.md + .csv), confirmatory/, figures/, config.json,
                 dev/ (calibration-period design study)
