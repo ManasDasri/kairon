@@ -2,6 +2,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{placeins}
 \emergencystretch=2em
 \usepackage{array}
 \usepackage{rotating}
@@ -81,7 +82,7 @@ The closest antecedent is \citet{andrada2016}, who showed in this journal that n
 forecasts of S\&P 100 realised variance, alone and combined with long-memory models, add value
 mainly in economic rather than statistical terms. We extend that question from one index to 24
 assets in five asset classes, from volatility to direction, jumps and Value-at-Risk, and from a
-retrospective study to a pre-registered, prospective test.
+retrospective study to a pre-registered test on assets not used in development.
 
 Our contributions are threefold. First, we provide a pre-registered, multi-asset evaluation of
 analogue forecasting across direction and risk, with the model confidence set
@@ -94,9 +95,10 @@ by the Markov forecast of the regime over the horizon, and labels produced by th
 simulator that executes the strategy. Third, we release the engine and every script as
 open-source software, so that each table in this paper is reproduced by one command.
 
-The results are summarised in Section~\ref{sec:results}. In brief, analogue methods carry no
-information about direction, but they produce risk forecasts that are competitive with the best
-standard models, with tail forecasts as well calibrated as filtered historical simulation.
+The results are summarised in Section~\ref{sec:results}. In brief, we find no information about
+direction. Analogue risk forecasts are informative but do not beat HAR, and tail forecasts are as well
+calibrated as filtered historical simulation. Section~\ref{sec:fair} then reports checks made after
+the confirmatory test, which narrow three of the replicated claims.
 
 %% ==================================================================
 \section{Related literature}
@@ -259,10 +261,14 @@ of Sharpe differences.
 \paragraph{Pre-registration} After the development study, eight hypotheses
 (Table~\ref{tab:hyp}), the confirmatory asset list, an exclusion rule (fewer than 20,000 hourly or
 3,000 daily bars), the unchanged model code and the analysis script were committed to the public
-repository and tagged \texttt{prereg-v1} before any confirmatory data was downloaded. Tests are
-across series; family-wise error over the eight primary endpoints is controlled with Holm's method
+repository and tagged \texttt{prereg-v1} before any confirmatory data was downloaded. GitHub's own
+continuous-integration log dates the push of the tag to 17:53 UTC on 30 September 2026 and the first
+push of confirmatory results to 01:28 UTC the next day. The confirmatory assets are new but their
+prices are historical and overlap the development period, so this is a test on unseen series, not a
+forecast of the future. Tests are across series; family-wise error over the eight primary endpoints is controlled with Holm's method
 \citep{holm1979}. Development-set results are exploratory---some were inspected during model
-building---and are never pooled with confirmatory results.
+building---and are never pooled with confirmatory results. The checks in Section~\ref{sec:fair} were
+designed after the confirmatory results were known and are labelled as such.
 
 \input{results}
 

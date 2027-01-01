@@ -34,6 +34,7 @@
   <a href="#test">Testing it honestly</a>
   <a class="sub" href="#prereg">Pre-registration</a>
   <a class="sub" href="#findings">What held up</a>
+  <a class="sub" href="#fair">What shrank</a>
   <a href="#use">Using it</a>
   <a class="sub" href="#install">Install</a>
   <a class="sub" href="#reproduce">Reproduce the paper</a>
@@ -161,14 +162,25 @@
       loss. From <a href="https://github.com/ManasDasri/analogue-risk/blob/main/results/figures/fig_hypotheses.png"><code>results/figures</code></a>.</figcaption>
   </figure>
   <p>On its own, the analogue model is a decent volatility forecaster but not better than HAR, the
-  standard benchmark. Averaged with HAR it matches HAR. The parts that clearly hold up are the
-  kernel variant, the Hawkes tail gate, and volatility targeting for drawdowns. For targeting, the
-  median drawdown fell by 5.6 percentage points while the Sharpe ratio fell slightly (median −0.015)
-  (<a href="https://github.com/ManasDasri/analogue-risk/blob/main/results/confirmatory/e5_overlay.md"><code>e5_overlay</code></a>).</p>
+  standard benchmark. The kernel variant and the Hawkes gate's win over the original Poisson gate
+  hold up well.</p>
+  <h3 id="fair">What shrank under fairer tests</h3>
+  <p>A result can replicate and still rest on an unfair comparison. After the study we re-tested the
+  claims against tougher benchmarks, and three of them shrank
+  (<a href="https://github.com/ManasDasri/analogue-risk/tree/main/results/robustness"><code>results/robustness</code></a>).
+  None of these checks were pre-registered.</p>
+  <ul>
+    <li><strong>H2:</strong> with a cleaner daily volatility measure, built from each day's price range,
+    Analogue+HAR loses to HAR on 14 of 16 series. The tie does hold for hourly crypto.</li>
+    <li><strong>H5:</strong> set up and tuned on equal terms, boosted trees are 9% behind HAR, not 42%, and
+    level with the analogue model.</li>
+    <li><strong>H8:</strong> against a constant position with the same volatility, targeting has the smaller
+    drawdown on only 4 of 15 assets. The cut came from holding less.</li>
+  </ul>
   <p>The robustness checks in the
   <a href="https://github.com/ManasDasri/analogue-risk#robustness-dividend-adjusted-prices">README</a>
   (dividend-adjusted prices, automatic bootstrap block lengths, rolling HAR, 5-minute realised
-  variance for crypto) don't change any headline result.</p>
+  variance for crypto) leave the registered results as they were.</p>
 
   <h2 id="use">Using it</h2>
   <p>To see it run without installing anything, <a href="demo.html">try the demo</a>: pick any day of

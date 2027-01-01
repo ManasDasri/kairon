@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
+from scipy.signal import lfilter
 
 from . import _core as core
 from .model import check_exclusion, fit_hawkes, poisson_prob
@@ -77,6 +78,16 @@ def intraday_rv(bars, fine):
     rv = rv.reindex(bars.index)
     sq = np.log(bars.close).diff() ** 2
     return rv.fillna(sq).fillna(0.0).to_numpy()
+
+
+def range_variance(df):
+    """Daily variance from open/high/low/close: squared overnight return plus the Rogers-Satchell
+    (1991) range estimator. Bars with close prices only reduce to the squared close-to-close return."""
+    o, c = np.log(df.open.to_numpy(float)), np.log(df.close.to_numpy(float))
+    hi = np.maximum(np.log(df.high.to_numpy(float)), np.maximum(o, c))
+    lo = np.minimum(np.log(df.low.to_numpy(float)), np.minimum(o, c))
+    overnight = np.r_[0.0, o[1:] - c[:-1]]
+    return overnight**2 + (hi - c) * (hi - o) + (lo - c) * (lo - o)
 
 
 def _roll_mean(x, n):
@@ -195,6 +206,33 @@ def garch(d, fit):
     return np.log(np.maximum(var + (s2 - var) * mean_mult, FLOOR * d.long)), (a, b)
 
 
+def _gjr_filter(r, omega, up, down, beta, s2_0):
+    """As core.garch_filter, with separate shock coefficients for rises and falls."""
+    x = omega + np.where(r < 0, down, up) * r * r
+    s2 = lfilter([1.0], [1.0, -beta], x, zi=[beta * s2_0])[0]
+    prev = np.r_[s2_0, s2[:-1]]
+    return s2, -0.5 * np.sum(np.log(2 * np.pi) + np.log(prev) + r * r / prev)
+
+
+def gjr(d, fit):
+    """GJR-GARCH(1,1) (Glosten, Jagannathan & Runkle 1993), fitted and extrapolated like `garch`."""
+    r = d.r
+    var = r[fit].var()
+
+    def nll(x):
+        up, down, b = 1 / (1 + np.exp(-x))
+        p = (up + down) / 2 + b
+        return 1e12 if p >= 0.9999 else -_gjr_filter(r[fit], (1 - p) * var, up, down, b, var)[1]
+
+    opts = dict(xatol=1e-6, fatol=1e-6, maxiter=2000)
+    x = minimize(nll, [-2.5, -2.5, 2.0], method="Nelder-Mead", options=opts).x
+    up, down, b = 1 / (1 + np.exp(-x))
+    p = (up + down) / 2 + b
+    s2, _ = _gjr_filter(r, (1 - p) * var, up, down, b, var)
+    h = d.vc.h
+    return np.log(np.maximum(var + (s2 - var) * (1 - p**h) / (1 - p) / h, FLOOR * d.long))
+
+
 def har(d, fit):
     fl = FLOOR * d.long
     X = np.column_stack([np.ones(len(d.r))] + [np.log(np.maximum(_roll_mean(d.r2, L), fl)) for L in d.vc.har])
@@ -255,6 +293,55 @@ def gbm(d, fit, seed=0):
     out = np.full(len(d.r), np.nan)
     good = np.isfinite(X).all(1)
     out[good] = model.predict(X[good])
+    return out
+
+
+def gbm_relative(d, fit, kind="tuned", seed=0):
+    """Gradient-boosted trees posed as the analogue is: inputs and target relative to the long-run
+    level, which trees cannot extrapolate. All kinds use the registered inputs.
+    kind='log':   the registered hyperparameters and squared loss on the log ratio;
+    kind='small': gamma deviance (= 2 x QLIKE) on the ratio, 100 trees of 8 leaves, untuned;
+    kind='tuned': gamma deviance, tree size and count chosen by QLIKE on the last 20% of `fit`."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    ll, fl = np.log(d.long), FLOOR * d.long
+    X = np.column_stack(
+        [np.log(np.maximum(_roll_mean(d.r2, L), fl)) - ll for L in d.vc.har] + [d.emb, d.state.astype(float)]
+    )
+    y = d.target - ll
+    rows = np.arange(len(d.r))[fit]
+    ok = rows[np.isfinite(X[rows]).all(1) & np.isfinite(y[rows])]
+
+    def train(ix, trees, leaves, min_leaf):
+        if len(ix) > 60000:
+            ix = np.sort(np.random.default_rng(seed).choice(ix, 60000, replace=False))
+        m = HistGradientBoostingRegressor(
+            loss="squared_error" if kind == "log" else "gamma",
+            max_iter=trees,
+            learning_rate=0.05,
+            max_leaf_nodes=leaves,
+            min_samples_leaf=min_leaf,
+            early_stopping=False,
+            random_state=seed,
+        )
+        return m.fit(X[ix], y[ix] if kind == "log" else np.exp(y[ix]))
+
+    if kind == "log":
+        m = train(ok, 300, 31, 50)
+    elif kind == "small":
+        m = train(ok, 100, 8, 200)
+    else:
+        cut = int(0.8 * len(ok))
+        head, val = ok[: cut - d.vc.h], ok[cut:]  # gap of h: no shared outcome windows
+        best = (np.inf, None, None)
+        for leaves in (4, 8, 31):
+            for i, pred in enumerate(train(head, 300, leaves, 200).staged_predict(X[val])):
+                best = min(best, (np.mean(np.exp(y[val]) / pred + np.log(pred)), i + 1, leaves))
+        m = train(ok, best[1], best[2], 200)
+    out = np.full(len(d.r), np.nan)
+    good = np.isfinite(X).all(1)
+    pred = m.predict(X[good])
+    out[good] = (pred if kind == "log" else np.log(pred)) + ll[good]
     return out
 
 

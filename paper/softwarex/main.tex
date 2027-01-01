@@ -96,8 +96,8 @@ forecasting and finance journals expect. No existing open-source package combine
 software makes three contributions: a leakage-safe, parallel analogue engine; a label/execution
 design in which the same trade simulator scores historical analogues and live trades; and an
 end-to-end, pre-registrable evaluation pipeline. The accompanying study \cite{dasari_research}
-uses it to show, across 24 assets, that analogue methods carry no directional information but
-produce well-calibrated, competitive risk forecasts.
+uses it to show, across 24 assets, that analogue methods show no directional information, and that
+their risk forecasts are informative and well calibrated but do not beat a simple HAR model.
 
 %% ------------------------------------------------------------------
 \section{Software description}
@@ -170,7 +170,7 @@ forecaster. Every series used in the study is pinned (last bar, row count, SHA-2
 reproduce the published numbers or warn that a source has changed; Binance data fall back to the
 public bulk archive where the API is geo-blocked.
 
-\paragraph{Quality assurance} Thirty-six Python and twelve Rust tests cover causality (forecasts,
+\paragraph{Quality assurance} Fifty-six Python and thirteen Rust tests cover causality (forecasts,
 labels and the legacy port are identical when all data after $t$ is removed), likelihoods against
 brute force, Hawkes parameter recovery, recovery of a planted signal versus a random walk,
 known-answer checks of every backtest and statistic, and a regression test that reproduces the
@@ -223,11 +223,12 @@ about 30,000 bars/s; the full-history search is $O(n^2)$ and forecasts 200,000 b
 The engine turned a retail-style trading indicator into a falsifiable research instrument. Its
 first use \cite{dasari_research} (i) ported the original strategy line by line and showed that
 its reported edge does not survive out-of-sample testing with realistic costs; (ii) showed that
-analogue forecasts of volatility, combined with HAR, are statistically indistinguishable from the
-best standard models, that kernel weighting improves them by 5\%, and that analogue-conditioned VaR
+analogue forecasts of volatility, combined with HAR, match HAR on squared returns but not on a
+cleaner range-based daily target, that kernel weighting improves the analogue forecaster by 5\%, and that analogue-conditioned VaR
 is as well calibrated as filtered historical simulation; and (iii) did so under a public
 pre-registration, with the confirmatory analysis code committed before the data it analyses. All
-eight pre-registered hypotheses replicated on fifteen assets never used in development.
+eight pre-registered hypotheses replicated on fifteen assets never used in development, and a separate
+module (\texttt{robustness.py}) then showed that three of them shrink under fairer benchmarks.
 Because targets and embeddings are arbitrary arrays, the engine applies unchanged to other
 analogue problems (other assets, realised measures, macroeconomic series), and its leakage-safe
 design and statistical suite lower the cost of evaluating such methods honestly. Researchers can

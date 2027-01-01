@@ -1,18 +1,18 @@
 \begin{abstract}
 Analogue (nearest-neighbour) forecasting is popular in trading because each forecast is backed by
 concrete historical episodes, but it is easy to evaluate wrongly. We build a leakage-safe analogue
-engine---with an exclusion zone that keeps analogue outcomes independent, a Markov mixture over
-volatility regimes and labels produced by the same trade simulator that executes the
-strategy---and ask where analogue information is predictive. After a development study on nine
-assets, we pre-registered eight hypotheses and tested them on fifteen new cryptocurrencies, equity
-indices, commodities and currencies. All eight came out as in development. We find no evidence that analogues predict the
-direction of prices: information coefficients are within $\pm0.06$ and no strategy survives a
-deflated-Sharpe test. They are informative about risk: combined with HAR they are statistically
-indistinguishable from HAR and stay in the model confidence set for 23 of 25 confirmatory series,
-while gradient-boosted trees given the same inputs are markedly worse; kernel weighting improves the analogue
-forecaster by 5\%; analogue-conditioned Value-at-Risk is as well calibrated as filtered historical
-simulation; and volatility-managed exposure reduced the maximum drawdown for all 24 assets without
-raising Sharpe ratios. A static Poisson crash gate of the kind used in trading software is worse
-than a constant forecast in 31 of 40 series, and a Hawkes process improves on it but not on a logistic model of
-current volatility. Code, data scripts and the pre-registration are public.
+engine and ask where analogue information is predictive. After a development study on nine assets,
+we pre-registered eight hypotheses and tested them on fifteen new cryptocurrencies, equity indices,
+commodities and currencies. All eight came out as in development. We then asked whether the
+replicated claims survive fairer comparisons, and three do not survive intact. Combined with HAR,
+analogues are indistinguishable from HAR when variance is measured by squared returns, but lose to
+it by 5\% when daily variance is measured from price ranges. Gradient boosting trailed HAR by 42\%
+as registered; posed and tuned on equal terms it trails by 9\% and matches the analogue forecaster.
+Volatility targeting reduced the maximum drawdown of all 24 assets relative to buy-and-hold, but of
+only 8 relative to a constant position of equal volatility. What survives is that analogues do not
+predict the direction of prices, that kernel weighting improves the analogue forecaster by 5\%, that
+analogue-conditioned Value-at-Risk is as well calibrated as filtered historical simulation, and that
+a static Poisson crash gate is worse than a constant forecast in 31 of 40 series. Pre-registration
+protects a finding from chance and selection, not from a weak benchmark. Code, data scripts and the
+pre-registration are public.
 \end{abstract}

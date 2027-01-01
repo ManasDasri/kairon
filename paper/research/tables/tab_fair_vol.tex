@@ -1,0 +1,27 @@
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+& & & \multicolumn{4}{c}{Gradient boosting} & & Analogue & Kernel \\
+\cmidrule(lr){4-7}
+& GARCH & GJR & registered & log ratio & $\gamma$ small & $\gamma$ tuned & Analogue & +HAR & +HAR \\
+\midrule
+\multicolumn{10}{l}{\textit{Squared returns, development set (15 series)}}\\
+Median QLIKE / HAR & 1.003 & 1.004 & 1.522 & 1.295 & 1.102 & 1.114 & 1.101 & 1.012 & 0.994\\
+Better than HAR & 7 & 7 & 0 & 0 & 2 & 1 & 1 & 6 & 10\\
+In 90\% MCS & 13 & 14 & 2 & 3 & 9 & 8 & 8 & 13 & 13\\
+\midrule
+\multicolumn{10}{l}{\textit{Squared returns, confirmatory set (25 series)}}\\
+Median QLIKE / HAR & 0.986 & 0.985 & 1.423 & 1.247 & 1.039 & 1.091 & 1.086 & 1.001 & 0.988\\
+Better than HAR & 17 & 14 & 0 & 1 & 5 & 3 & 2 & 12 & 19\\
+In 90\% MCS & 18 & 21 & 2 & 3 & 17 & 15 & 12 & 22 & 23\\
+\midrule
+\multicolumn{10}{l}{\textit{Range-based, daily, development set (10 series)}}\\
+Median QLIKE / HAR & 1.096 & 1.085 & 1.873 & 1.284 & 1.180 & 1.457 & 1.194 & 1.039 & 1.040\\
+Better than HAR & 2 & 1 & 0 & 0 & 0 & 0 & 1 & 2 & 3\\
+In 90\% MCS & 7 & 8 & 2 & 2 & 6 & 5 & 5 & 9 & 9\\
+\midrule
+\multicolumn{10}{l}{\textit{Range-based, daily, confirmatory set (16 series)}}\\
+Median QLIKE / HAR & 1.076 & 1.071 & 1.720 & 1.279 & 1.130 & 1.264 & 1.214 & 1.052 & 1.035\\
+Better than HAR & 3 & 5 & 0 & 0 & 0 & 0 & 0 & 2 & 3\\
+In 90\% MCS & 13 & 15 & 3 & 3 & 14 & 8 & 6 & 15 & 15\\
+\bottomrule
+\end{tabular}

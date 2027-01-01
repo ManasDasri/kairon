@@ -16,8 +16,8 @@ Table~\ref{tab:hyp} and Figure~\ref{fig:hyp} summarise the pre-registered tests.
 development-set finding that was registered as a hypothesis replicated on the fifteen
 confirmatory assets, with no deviation from the registered plan and no series excluded. Three of
 the eight (H1, H2, H7) predicted no difference; for these, ``replicated'' means the confirmatory
-test did not reject, which is weaker than a demonstrated equivalence. The
-subsections below report each part of the study, development and confirmatory sets side by side.
+test did not reject, which is weaker than a demonstrated equivalence. Section~\ref{sec:fair} asks
+whether the replicated claims survive fairer comparisons. The subsections below report each part of the study, development and confirmatory sets side by side.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -64,20 +64,19 @@ walk-forward-selected v2 over its 18-configuration grid.}
 
 \subsection{Volatility: competitive in combination}
 Table~\ref{tab:volsum} summarises 40 series--horizon pairs (full results in
-Appendix~\ref{app:vol}). The analogue forecaster alone is 11\% worse than HAR on average and
+\ref{app:vol}). The analogue forecaster alone is 11\% worse than HAR on average and
 significantly worse (H3). Combined with HAR it is statistically indistinguishable from HAR (H2;
 median ratio 1.001 in the confirmatory set) and remains in the 90\% model confidence set in 23 of
 25 confirmatory series, compared with 24 for HAR and 20 for GARCH(1,1); these two counts are
-unchanged when bootstrap block lengths are chosen automatically (Appendix~\ref{app:rob}). This
-replicates, prospectively and across asset classes, the finding of \citet{andrada2016} for the
+unchanged when bootstrap block lengths are chosen automatically (\ref{app:rob}). This
+replicates, on new assets and across asset classes, the finding of \citet{andrada2016} for the
 S\&P 100: combining nearest-neighbour and model-based forecasts does not reliably improve
 statistical accuracy. This result also survives re-estimating HAR at every bar on rolling windows and,
 for the crypto series, measuring volatility with 5-minute realised variance
-(Appendix~\ref{app:rob}). Gradient-boosted trees
-given a superset of the same information are the worst model, with median QLIKE 42--52\% above
-HAR, and are in the confidence set for 2 of 40 series (H5): with a few thousand effectively independent observations
-the flexible model overfits the noisy volatility proxy, while the analogue estimator's
-averaging over whole outcome windows limits its variance.
+(\ref{app:rob}). Gradient-boosted trees
+given a superset of the same information are the worst model as registered, with median QLIKE
+42--52\% above HAR, and are in the confidence set for 2 of 40 series (H5). Most of that gap comes from
+how the trees were set up, not from the method (Section~\ref{sec:fair}).
 
 \begin{table}[t]
 \centering\scriptsize
@@ -157,9 +156,11 @@ Scaling a long position by the Analogue+HAR volatility forecast reduced the maxi
 all 9 development and all 15 confirmatory assets (H8; median reduction 5.6 percentage points in the
 confirmatory set) at the cost of slightly lower Sharpe ratios (median change $-0.015$; positive for
 5 of 15 assets). This is the pattern documented by \citet{cederburg2020}: volatility management
-reliably reduces risk but does not reliably improve risk-adjusted returns out of sample. With
+reliably reduces risk but does not reliably improve risk-adjusted returns out of sample. A position
+that can only be scaled down is bound to carry less risk than buy-and-hold, however; Section~\ref{sec:fair}
+uses a fairer benchmark. With
 dividend-adjusted prices for the four distribution-paying funds, Sharpe ratio levels rise but every
-comparison keeps its sign (Appendix~\ref{app:rob}). The
+comparison keeps its sign (\ref{app:rob}). The
 Hawkes ``lock-out'' of the original system lowered the Sharpe ratio further for 9 of 15
 confirmatory assets, and significantly so for Bitcoin and Ethereum in the development set, because the periods after
 jumps include sharp rebounds (Table~\ref{tab:overlay}, Figure~\ref{fig:eq}).
@@ -179,6 +180,89 @@ stationary-bootstrap test of the Sharpe difference with buy-and-hold.}
 \label{fig:eq}
 \end{figure}
 
+\FloatBarrier
+\subsection{Do the replicated claims survive fairer comparisons?}
+\label{sec:fair}
+Replication shows that a result is not a product of chance or selection. It does not show that the
+comparison was a fair one, because the confirmatory test repeats the registered comparison, weaknesses
+included. After the confirmatory results were known we therefore re-examined each claim. Nothing in
+this subsection was pre-registered; the registered results above are unchanged.
+
+\paragraph{Gradient boosting (H5)} The analogue forecasts variance relative to its long-run level,
+whereas the registered trees had to forecast the level itself, which they cannot extrapolate, and
+minimised squared error on the log scale. Giving the trees the analogue's relative target, with the same
+hyperparameters, cuts the median excess loss over HAR in the confirmatory set from 42\% to 25\%
+(Table~\ref{tab:fairvol}). Fitting them by gamma deviance, which is twice QLIKE, and choosing tree
+size and number on the last fifth of each fitting window cuts it to 9\%; a small untuned model of 100
+eight-leaf trees reaches 4\%. HAR is still better than every variant ($p<0.02$, one value per
+asset), so H5 holds in sign, but its size was mostly an artefact. The tuned trees and the $k$NN analogue
+cannot be told apart (median ratio 0.998, $p=0.49$).
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Volatility forecasts with fairer benchmarks (QLIKE relative to HAR; not pre-registered). The
+model confidence set contains all models shown, HAR, EWMA and the kernel analogue. Range-based variance
+excludes the currencies. Log ratio: trees with the analogue's target; $\gamma$: trees fitted by gamma
+deviance, with 100 eight-leaf trees (small) or chosen by validation (tuned).}
+\label{tab:fairvol}
+\resizebox{\linewidth}{!}{\input{tables/tab_fair_vol}}
+\end{table}
+
+\paragraph{The volatility proxy (H2)} Squared daily returns are a noisy measure of variance, and noise
+makes models hard to separate. For the daily series we repeated the study with the squared overnight
+return plus the \citet{rogers1991} range estimator as target and as input to HAR, the analogue and the
+trees; the GARCH forecasts were bias-corrected to the new level. The three currencies are excluded
+because Yahoo's highs and lows for them contain impossible prices. We noticed this after seeing results that
+included them; excluding them makes the analogue look worse, not better. On this cleaner target
+Analogue+HAR no longer matches HAR: its loss is higher in 14 of 16 confirmatory series, by a median of
+5\% ($p=0.0004$; $p=0.016$ with one value per asset), and a Diebold--Mariano test on the average loss
+across assets on each day agrees ($t=-3.7$). For the crypto series, by contrast, 5-minute
+realised variance leaves the tie intact (\ref{app:rob}). The registered tie therefore holds
+for hourly crypto, but for daily equity indices and funds it appears to reflect the noise of the proxy.
+
+\paragraph{Volatility targeting (H8)} Exposure is capped at one, so volatility targeting always holds
+less of the asset than buy-and-hold and a smaller drawdown is close to automatic. The relevant question
+is whether \emph{timing} the reduction helps. Table~\ref{tab:ovmatch} compares it with constant
+positions that have the same average exposure or the same volatility, both chosen with hindsight.
+Against equal exposure the drawdown is smaller for 8 of 15 confirmatory assets ($p=0.50$); against
+equal volatility, for 4 of 15. The reduction reported under H8 is thus the effect of holding less, and
+we find no evidence that the forecasts add to it.
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Maximum drawdown of volatility targeting and of constant positions matched to it (not
+pre-registered).}
+\label{tab:ovmatch}
+\resizebox{0.85\linewidth}{!}{\input{tables/tab_overlay_matched}}
+\end{table}
+
+\paragraph{Dependence and equivalence} The registered tests treat the two horizons of a daily asset as
+separate observations. With one value per asset, every registered rejection survives Holm's correction,
+although H3 weakens from $p=0.0001$ to $p=0.008$ (Holm $p=0.03$; Table~\ref{tab:inf}). Assets also share
+market-wide shocks, so we ran Diebold--Mariano tests on the average loss across assets on each day; they
+agree with the tests across series on H2, H3 and H5. For the three null results the table gives 90\% confidence
+intervals, which are what two one-sided tests at 5\% \citep{schuirmann1987} compare with an
+equivalence margin. In the confirmatory set the mean IC lies between $-0.007$ and $0.013$, the
+Analogue+HAR loss between 3.2\% below and 2.4\% above that of HAR, and the FZ0 difference between Blend
+and FHS between $-0.006$ and $0.008$. We chose no margin in advance, so we report the intervals and
+leave the judgement of what is negligible to the reader.
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Registered endpoints with one value per asset. Intervals are for the mean (H1: information
+coefficient; H2--H6: relative loss; H7: FZ0 difference).}
+\label{tab:inf}
+\resizebox{0.9\linewidth}{!}{\input{tables/tab_inference}}
+\end{table}
+
+\paragraph{A stronger GARCH and a kernel combination} Allowing falls and rises to affect variance
+differently \citep[GJR-GARCH;][]{glosten1993} does not change the picture: across series GJR is level with HAR on squared returns, although it is
+clearly worse for hourly crypto. Averaging HAR with the kernel analogue instead of the $k$NN analogue lowers
+the loss in 24 of 25 confirmatory series, by about 1\%. Against HAR itself the kernel combination is better in
+19 of 25 series on squared returns, which is not significant with one value per asset ($p=0.28$), and worse
+in 13 of 16 on range-based variance. We do not claim an improvement over HAR.
+
+\FloatBarrier
 \subsection{Interpretability and computation}
 Every analogue forecast can be decomposed into its analogues. Figure~\ref{fig:explain} shows the
 hour of the FTX collapse in November 2022: the ten nearest historical volatility shapes, what
@@ -199,7 +283,8 @@ half an hour.
 \section{Discussion}
 
 \paragraph{Where the predictability is} The analogue engine extracts no information about the
-direction of prices but a substantial amount about their risk. This mirrors the broader
+direction of prices but a substantial amount about their risk, though no more than HAR extracts from
+three averages of past variance. This mirrors the broader
 distinction between the unpredictability of returns \citep{fama1970} and the strong predictability
 of volatility \citep{bollerslev1986,corsi2009}, and it holds across cryptocurrencies, equity
 indices, commodities, bonds and currencies, at hourly and daily frequency.
@@ -208,29 +293,37 @@ indices, commodities, bonds and currencies, at hourly and daily frequency.
 directional analogue signal and the Poisson crash gate do not survive out-of-sample testing: the
 former has no skill, and the latter is worse than a constant. The regime mixture, which replaced
 an ad hoc adjustment, is harmless but adds nothing measurable. What survives is the core idea of
-matching the present to the past, redirected from direction to risk, where it is competitive with
-the standard models and yields well-calibrated tail forecasts with a transparent justification.
+matching the present to the past, redirected from direction to risk, where it yields well-calibrated
+tail forecasts with a transparent justification. As a point forecast of variance it is informative
+but does not beat HAR, and on a cleaner daily target it costs accuracy.
 
-\paragraph{Why pre-registration mattered} Two development findings could have been overstated
+\paragraph{What pre-registration did and did not do} Two development findings could have been overstated
 without the confirmatory test. The analogue VaR was the best-calibrated model in development but
 did not differ significantly from FHS on new assets; the kernel variant, found after the development design was
 fixed, might have been dismissed as a lucky ablation but replicated with $p<10^{-6}$.
-Pre-registration separated these cases at negligible cost.
+Pre-registration separated these cases at negligible cost. It did not protect us from our own
+benchmarks: the size of H5 and the drawdown result of H8 both replicated perfectly and both changed
+meaning under a fairer comparison. Registering a comparison fixes it, including what is wrong with it.
+We would now register the benchmark's tuning procedure and a matched-risk control
+alongside the hypotheses, and ask referees to review them before any data are collected.
 
-\paragraph{Limitations} For the daily series, realised variance is computed from daily returns
-rather than intraday data, which adds noise to the target; for the crypto series,
-Appendix~\ref{app:rob} repeats the volatility study with 5-minute realised variance. The Analogue+HAR combination uses fixed
+\paragraph{Limitations} In the registered study, variance is computed from squared returns, which adds
+noise to the target; Section~\ref{sec:fair} and \ref{app:rob} repeat it with range-based and
+5-minute variance. The analogue's design was not re-tuned for those targets. The confirmatory data are
+historical, so a test on data that did not exist at registration remains to be done. The Analogue+HAR combination uses fixed
 equal weights. The embedding uses only a single series; cross-asset analogues are a natural
 extension. Transaction-cost assumptions are stylised, and the overlay ignores financing and cash
-returns. The main tables use unadjusted closing prices, as registered; Appendix~\ref{app:rob} shows
+returns. The main tables use unadjusted closing prices, as registered; \ref{app:rob} shows
 that dividend adjustment does not change the conclusions.
 
 %% ==================================================================
 \section{Conclusion}
 A pre-registered evaluation on 24 assets shows that analogue forecasting, a popular and
-interpretable tool, has no directional value in financial markets but produces risk forecasts
-that are competitive with HAR and GARCH, calibrated tail forecasts, and reliable drawdown
-reductions. Its most useful design elements are an exclusion zone that keeps analogues
+interpretable tool, shows no directional value in financial markets. It produces informative risk
+forecasts that do not beat HAR, and tail forecasts as well calibrated as filtered historical
+simulation. All eight registered findings replicated, yet fairer benchmarks shrank one, tied another to
+a noisy proxy and explained a third by lower exposure alone. Replication and fair comparison are separate
+requirements, and a forecasting study needs both. The engine's most useful design elements are an exclusion zone that keeps analogues
 independent, the full history, and kernel weighting. We release the engine and the
 pre-registration so that other analogue methods can be tested the same way.
 
