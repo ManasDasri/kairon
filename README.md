@@ -283,6 +283,6 @@ Bengaluru.
 ## License
 
 [Apache License 2.0](LICENSE) © 2026 Manas Ganesh Dasari. The underlying method is also the
-subject of a patent by the authors. Apache-2.0 includes an express patent licence (section 3):
+subject of a pending patent application by the authors. Apache-2.0 includes an express patent licence (section 3):
 each contributor grants users a licence to any of their patents that their contributions to this
 code would infringe, for using, modifying and distributing it under the licence's terms.
